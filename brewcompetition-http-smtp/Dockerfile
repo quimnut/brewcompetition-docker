@@ -1,4 +1,4 @@
-FROM phusion/baseimage:jammy
+FROM phusion/baseimage:noble-1.0.3
 
 MAINTAINER quimnut@github.com
 
@@ -16,7 +16,7 @@ COPY init_scripts/custom.sh /usr/local/bin/
 
 RUN apt-key list 2>&1 | grep -E '\/(trusted.gpg.d)' -A 3 | grep -v '^\-\-' | grep -v '^pub ' | /bin/sed 's@.*/trusted.gpg.d/\(.*\)@\1@g' | /bin/awk 'NR%2{printf "%s ",$0;next;}1' | /bin/awk '{print "apt-key export "$10$11" | gpg --dearmour -o /usr/share/keyrings/"$1}' | xargs -I'{}' bash -c "eval '{}'"
 
-RUN apt-get update && ln -s -f /bin/true /usr/bin/chfn && apt-get upgrade -y && apt-get install --no-install-recommends -y mysql-server apache2 php8.1 php8.1-cli libapache2-mod-php8.1 php8.1-mysql php8.1-gd php8.1-curl php8.1-mbstring git wget unzip 
+RUN apt-get update && ln -s -f /bin/true /usr/bin/chfn && apt-get upgrade -y && apt-get install --no-install-recommends -y mysql-server apache2 php8.3 php8.3-cli libapache2-mod-php8.3 php8.3-mysql php8.3-gd php8.3-curl php8.3-mbstring git wget unzip 
 
 COPY init_scripts/beercomp-http.conf /etc/apache2/sites-available/
 
@@ -29,7 +29,7 @@ RUN mv /var/log/apache2 /data/logs/ \
   && ln -s /data/logs/mysql /var/log/ \
   && mv /var/lib/mysql* /data/database/ \
   && find /data/database/ -mindepth 1 -maxdepth 1 -type d -exec ln -s {} /var/lib/ \; \
-  && sed -i 's/;extension=mbstring/extension=mbstring/g' /etc/php/8.1/apache2/php.ini
+  && sed -i 's/;extension=mbstring/extension=mbstring/g' /etc/php/8.3/apache2/php.ini
 
 WORKDIR "/var/www/html/"
 RUN rm -rf * \
