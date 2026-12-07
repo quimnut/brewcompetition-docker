@@ -21,11 +21,13 @@ do
 # database magic.
 # if the defined database exists exit now
 
-    DB_PREFIX=$(grep "^\$prefix = " config.php | cut -d'"' -f2)
-    if [ $(mysql -u root beercomp -sse "select count(*) from ${DB_PREFIX}contest_info;") -gt 0 ]
-    then
-      echo "Found existing database"
-      exit 0
+    DB_PREFIX=$(sed -n 's/^\$prefix *= *"\([^"]*\)".*/\1/p' /var/www/html/site/config.php | head -n1)
+    if [ -n "$DB_PREFIX" ]; then
+      CONTEST_ROWS=$(mysql -u root beercomp -sse "select count(*) from ${DB_PREFIX}contest_info;" 2>/dev/null || echo 0)
+      if [ "$CONTEST_ROWS" -gt 0 ]; then
+        echo "Found existing database"
+        exit 0
+      fi
     fi
 
 # if there is no database as per the prefix, but there is dump to be loaded, we'll determine the prefix used and load the file
@@ -33,7 +35,8 @@ do
     then
       DB_PREFIX=$(grep contest_info /data/loadme.sql | grep 'CREATE TABLE' | cut -d'`' -f2 | sed -e 's/contest_info//')
       cat /data/loadme.sql | mysql -u root beercomp
-      sed -i "s/^\$prefix =.*/\$prefix = \"${DB_PREFIX}\";/" /var/www/html/site/config.php
+      # bcoe&m >= 3.1.0 sets the prefix as "else $prefix = '';" inside an if/else block
+      sed -i "s/^\(else \)\?\$prefix *=.*/\$prefix = \"${DB_PREFIX}\";/" /var/www/html/site/config.php
       sed -i 's/^\$username =.*/\$username = "beercomp";/' /var/www/html/site/config.php
       sed -i "s/^\$password =.*/\$password = \"$(cat /data/database/rando)\";/" /var/www/html/site/config.php
       sed -i 's/^\$database =.*/\$database = "beercomp";/' /var/www/html/site/config.php
@@ -54,7 +57,8 @@ do
       echo "UPDATE baseline_contacts SET contactEmail = '${ADMIN_EMAIL}' where id = '1';" | mysql -u root beercomp
       ADMIN_HASH=$(/usr/local/bin/get_hash.php)
       echo "UPDATE baseline_users SET user_name = '${ADMIN_EMAIL}', password = '${ADMIN_HASH}', userQuestionAnswer = '${ADMIN_EMAIL}' WHERE id = '1';" | mysql -u root beercomp
-      sed -i 's/^\$prefix =.*/\$prefix = "baseline_";/' /var/www/html/site/config.php
+      # bcoe&m >= 3.1.0 sets the prefix as "else $prefix = '';" inside an if/else block
+      sed -i "s/^\(else \)\?\$prefix *=.*/\$prefix = \"baseline_\";/" /var/www/html/site/config.php
       sed -i 's/^\$username =.*/\$username = "beercomp";/' /var/www/html/site/config.php
       sed -i "s/^\$password =.*/\$password = \"$(cat /data/database/rando)\";/" /var/www/html/site/config.php
       sed -i 's/^\$database =.*/\$database = "beercomp";/' /var/www/html/site/config.php

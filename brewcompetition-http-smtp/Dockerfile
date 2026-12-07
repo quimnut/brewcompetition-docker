@@ -51,10 +51,14 @@ RUN rm -rf * \
 RUN chown -R www-data.www-data /var/www /data/bcoem
 
 # workaround for login and mod rewrite issues when not using ssl - we need this to be predictible behind traefik
-RUN sed -i 's/RewriteRule (\.\*) https.*/#/' /var/www/html/.htaccess 
+# bcoe&m 3.2.1 guards its force-https rule with "RewriteCond %{HTTPS} off"; comment both out so
+# apache behind the traefik ssl proxy never issues its own redirects (traefik's is_https() picks
+# up X-Forwarded-Proto for base_url instead).
+RUN sed -i 's/RewriteRule (\.\*) https.*/#/' /var/www/html/.htaccess \
+  && sed -i 's/^RewriteCond %{HTTPS} off/#&/' /var/www/html/.htaccess
 
-# this enabled the easy use of containers, ultimatly
-RUN sed -i "s/define('ENABLE_MAILER.*/define('ENABLE_MAILER', TRUE);/" /var/www/html/paths.php
+# email/SMTP is configured through the app's web admin (Site Preferences) and stored in the
+# database, so no ENABLE_MAILER or config.mail.php patching is needed.
 
 WORKDIR "/data"
 

@@ -7,7 +7,8 @@ $adminpassword = getenv('ADMIN_PASS');
 $hasher = new PasswordHash(8, false);
 $password = md5($adminpassword);
 $hash = $hasher->HashPassword($password);
-$hash = (!get_magic_quotes_gpc()) ? addslashes($hash) : $hash;
+# get_magic_quotes_gpc() was removed in PHP 8.0; magic quotes never exist now.
+$hash = addslashes($hash);
 print($hash);
 ?>
 

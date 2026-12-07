@@ -8,6 +8,13 @@ fi
 if [ ! -e /data/logs ]; then cp -pr /data.skel/logs /data/ ; fi
 if [ ! -e /data/bcoem ]; then cp -pr /data.skel/bcoem /data/ ; fi
 
+# bcoe&m >= 3.1.0 ships site/config.sample.php instead of a live config.php;
+# create it on first run so it lands in persistent /data and survives image rebuilds.
+if [ ! -e /data/bcoem/site/config.php ]; then
+  cp /data.skel/bcoem/site/config.sample.php /data/bcoem/site/config.php
+  chown www-data.www-data /data/bcoem/site/config.php
+fi
+
 if [ ! -e /data/custom.sh ]; then cp -pr /usr/local/bin/custom.sh /data/ ; fi
 /data/custom.sh 
 
@@ -29,18 +36,10 @@ if [[ /data.skel/bcoem/site/dbObject.php -nt /data/bcoem/site/dbObject.php ]]; t
   cat /data.skel/bcoem/site/dbObject.php >/data/bcoem/site/dbObject.php
 fi
 
-# we're a http server with a ssl proxy, strip this if it exists as it breaks barcodes
-sed -i 's|^$base_url = "http://";|$base_url = "https://";|' /var/www/html/site/config.php
+# email/SMTP settings are configured through the app's web admin (Site Preferences),
+# stored in the database, so no config.mail.php injection from env vars is needed.
 
-sed -i "s/^\$mail_default_from =.*/\$mail_default_from = '${MAIL_FROM}';/" /var/www/html/site/config.mail.php
-sed -i "s/^\$smtp_host =.*/\$smtp_host = '${SMTP_HOST}';/" /var/www/html/site/config.mail.php
-sed -i "s/^\$smtp_auth =.*/\$smtp_auth = '${SMTP_AUTH}';/" /var/www/html/site/config.mail.php
-sed -i "s/^\$smtp_username =.*/\$smtp_username = '${SMTP_USER}';/" /var/www/html/site/config.mail.php
-sed -i "s/^\$smtp_password =.*/\$smtp_password = '${SMTP_PASS}';/" /var/www/html/site/config.mail.php
-sed -i "s/^\$smtp_secure =.*/\$smtp_secure = '${SMTP_SEC}';/" /var/www/html/site/config.mail.php
-sed -i "s/^\$smtp_port =.*/\$smtp_port = '${SMTP_PORT}';/" /var/www/html/site/config.mail.php
-
-sed -i "s/webmaster@localhost/${ADMIN_EMAIL}/" /etc/apache2/sites
+sed -i "s/webmaster@localhost/${ADMIN_EMAIL}/" /etc/apache2/sites-available/beercomp-http.conf
 
 /usr/local/bin/delayed-mysql.sh >/dev/null 2>&1 &
 
