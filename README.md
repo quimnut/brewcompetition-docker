@@ -39,5 +39,13 @@ Wait a minute or 2 for the SSL cert to be installed if you see SSL errors.
 
 Check the logs via docker, or in the appdata folder.
 
+## Tests
+The image build runs self-tests (php syntax + a live hash run, shell syntax, and
+assertions that the bcoe&m files we patch still have the shape we expect), so an
+upstream release that changes those files fails the build instead of breaking a
+deployment. After `docker compose up -d`, run `./tests/smoke.sh` to verify a
+fresh install end to end (config wired to the database, baseline loaded, admin
+user created, https base_url behind the proxy).
+
 ## Known Issues
 Does not support non-typical ports (80 and 443 only).

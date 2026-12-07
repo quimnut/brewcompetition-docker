@@ -1,7 +1,8 @@
 #! /usr/bin/php
 <?php
 error_reporting(E_ERROR | E_PARSE);
-include('/var/www/html/lib/common.lib.php');
+# only the PasswordHash class is needed here; common.lib.php pulls in
+# undefined-constant includes (LIB/INCLUDES) which are fatal Errors on PHP 8.
 include('/var/www/html/classes/phpass/PasswordHash.php');
 $adminpassword = getenv('ADMIN_PASS');
 $hasher = new PasswordHash(8, false);

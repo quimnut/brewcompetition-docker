@@ -25,6 +25,8 @@ RUN mv /var/log/apache2 /data/logs/ \
   && a2dissite 000-default.conf \
   && a2ensite beercomp-http \
   && a2enmod rewrite headers \
+  && echo 'ServerName localhost' > /etc/apache2/conf-available/servername.conf \
+  && a2enconf servername \
   && mv /var/log/mysql /data/logs/ \
   && ln -s /data/logs/mysql /var/log/ \
   && mv /var/lib/mysql* /data/database/ \
@@ -60,10 +62,38 @@ RUN sed -i 's/RewriteRule (\.\*) https.*/#/' /var/www/html/.htaccess \
 # email/SMTP is configured through the app's web admin (Site Preferences) and stored in the
 # database, so no ENABLE_MAILER or config.mail.php patching is needed.
 
+# build-time test: apache config must be valid. Run before the /data skeleton is moved
+# aside, because /var/log/apache2 symlinks into /data/logs which only exists here.
+RUN apache2ctl configtest
+
 WORKDIR "/data"
 
 # create a skeleton as live data will be on an external volume we may need to rebuild (we can rebuild!)
 RUN mkdir /data.skel ; mv /data/* /data.skel/
+
+# build-time tests: fail the build if upstream layout or behaviour changes in a way that breaks this image
+RUN set -eux; \
+  php -l /usr/local/bin/get_hash.php; \
+  ADMIN_PASS=buildtest /usr/local/bin/get_hash.php > /tmp/get_hash.out; \
+  grep -q '^\$2a\$' /tmp/get_hash.out; \
+  bash -n /etc/my_init.d/100-brewcomp.sh; \
+  bash -n /usr/local/bin/delayed-mysql.sh; \
+  bash -n /usr/local/bin/custom.sh; \
+  test -f /data.skel/bcoem/site/config.sample.php; \
+  grep -q "define('HOSTED', FALSE);" /var/www/html/paths.php; \
+  cp /data.skel/bcoem/site/config.sample.php /tmp/config-test.php; \
+  sed -i "s/^\(else \)\?\$prefix *=.*/\$prefix = \"baseline_\";/" /tmp/config-test.php; \
+  grep -q '^\$prefix = "baseline_";' /tmp/config-test.php; \
+  sed -i 's/^\$username =.*/\$username = "beercomp";/' /tmp/config-test.php; \
+  grep -q '^\$username = "beercomp";' /tmp/config-test.php; \
+  sed -i 's/^\$password =.*/\$password = "test";/' /tmp/config-test.php; \
+  grep -q '^\$password = "test";' /tmp/config-test.php; \
+  sed -i 's/^\$database =.*/\$database = "beercomp";/' /tmp/config-test.php; \
+  grep -q '^\$database = "beercomp";' /tmp/config-test.php; \
+  sed -i 's/^\$session_expire_after =.*/\$session_expire_after = "90";/' /tmp/config-test.php; \
+  grep -q '^\$session_expire_after = "90";' /tmp/config-test.php; \
+  ! grep -q '^RewriteRule (.*) https' /var/www/html/.htaccess; \
+  ! grep -q '^RewriteCond %{HTTPS} off' /var/www/html/.htaccess
 
 VOLUME /data
 
