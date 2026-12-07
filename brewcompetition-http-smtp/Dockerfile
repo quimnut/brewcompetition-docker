@@ -1,6 +1,6 @@
 FROM phusion/baseimage:noble-1.0.3
 
-MAINTAINER quimnut@github.com
+LABEL org.opencontainers.image.authors="quimnut@github.com"
 
 # Use baseimage-docker's init system.
 CMD ["/sbin/my_init"]

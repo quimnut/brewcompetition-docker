@@ -1,7 +1,9 @@
 # brewcompetition-docker
 Docker compose for [https://github.com/geoffhumphrey/brewcompetitiononlineentry/](https://github.com/geoffhumphrey/brewcompetitiononlineentry/) using traefik for SSL automation.
 
-As of 2.1.18 [brewcompetitiononlineentry](https://github.com/geoffhumphrey/brewcompetitiononlineentry/) supports SMTP email.
+As of bcoe&m 3.2.1 email/SMTP is configured through the app's own web admin
+(Admin -> Site Preferences -> Email Sending) and stored in the database, so no
+SMTP details need to be injected via environment variables.
 
 This docker stack will deploy a baseline_ database on apache2 using the ADMIN_ credentials for the admin user.
 
@@ -19,7 +21,7 @@ A SMTP email account for sending email (possibly free like mailgun).
 ## Usage
 - Ensure docker, docker-compose and git are installed.
 - Clone the configuration with git `git clone https://github.com/quimnut/brewcompetition-docker.git`
-- `chmod 600 ./appdata/acme.json`
+- `mkdir -p appdata && touch appdata/acme.json && chmod 600 appdata/acme.json`
 - Edit all of the environment variables in docker-compose.yml ensuring you do not miss the the 2 traefik labels containing the DNS hostname of your web site 
 - Edit traefik.yml and update the email for your LetsEncrypt SSL cert.
 - Make sure your DNS works and your firewall is configured to allow ports 80 and 443.
@@ -31,7 +33,7 @@ A SMTP email account for sending email (possibly free like mailgun).
 
 The ADMIN credentials are only applied when a baseline database is used to create a new install.
 
-The SMTP settings are applied every start.
+Email/SMTP is configured after first login under Admin -> Site Preferences -> Email Sending; the baseline database ships with those preference fields ready to fill in.
 
 Wait a minute or 2 for the SSL cert to be installed if you see SSL errors. 
 
