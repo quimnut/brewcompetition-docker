@@ -1,6 +1,6 @@
-FROM phusion/baseimage:focal-1.2.0
+FROM phusion/baseimage:jammy
 
-MAINTAINER roach@dopegoat.com
+MAINTAINER quimnut@github.com
 
 # Use baseimage-docker's init system.
 CMD ["/sbin/my_init"]
@@ -16,7 +16,7 @@ COPY init_scripts/custom.sh /usr/local/bin/
 
 RUN apt-key list 2>&1 | grep -E '\/(trusted.gpg.d)' -A 3 | grep -v '^\-\-' | grep -v '^pub ' | /bin/sed 's@.*/trusted.gpg.d/\(.*\)@\1@g' | /bin/awk 'NR%2{printf "%s ",$0;next;}1' | /bin/awk '{print "apt-key export "$10$11" | gpg --dearmour -o /usr/share/keyrings/"$1}' | xargs -I'{}' bash -c "eval '{}'"
 
-RUN apt-get update && ln -s -f /bin/true /usr/bin/chfn && apt-get install --no-install-recommends -y mysql-server apache2 php7.4 php7.4-cli libapache2-mod-php7.4 php7.4-mysql php7.4-gd php7.4-curl php7.4-mbstring git wget unzip
+RUN apt-get update && ln -s -f /bin/true /usr/bin/chfn && apt-get upgrade -y && apt-get install --no-install-recommends -y mysql-server apache2 php8.1 php8.1-cli libapache2-mod-php8.1 php8.1-mysql php8.1-gd php8.1-curl php8.1-mbstring git wget unzip 
 
 COPY init_scripts/beercomp-http.conf /etc/apache2/sites-available/
 
@@ -29,14 +29,14 @@ RUN mv /var/log/apache2 /data/logs/ \
   && ln -s /data/logs/mysql /var/log/ \
   && mv /var/lib/mysql* /data/database/ \
   && find /data/database/ -mindepth 1 -maxdepth 1 -type d -exec ln -s {} /var/lib/ \; \
-  && sed -i 's/;extension=mbstring/extension=mbstring/g' /etc/php/7.4/apache2/php.ini
+  && sed -i 's/;extension=mbstring/extension=mbstring/g' /etc/php/8.1/apache2/php.ini
 
 WORKDIR "/var/www/html/"
 RUN rm -rf * \
 #master
 #  && git clone https://github.com/geoffhumphrey/brewcompetitiononlineentry.git . \
 #tag
-  && curl -s https://codeload.github.com/geoffhumphrey/brewcompetitiononlineentry/tar.gz/v2.5.0-beta | tar --strip-components=1 -xvzf - -C . \
+  && curl -s https://codeload.github.com/geoffhumphrey/brewcompetitiononlineentry/tar.gz/refs/tags/v3.2.1 | tar --strip-components=1 -xvzf - -C . \
   && rm -rf .github .git \
   && mv site /data/bcoem/ \
   && ln -s /data/bcoem/site /var/www/html/ \
@@ -51,7 +51,7 @@ RUN rm -rf * \
 RUN chown -R www-data.www-data /var/www /data/bcoem
 
 # workaround for login and mod rewrite issues when not using ssl - we need this to be predictible behind traefik
-RUN sed -i 's/RewriteRule (\.\*) https.*/#/' /var/www/html/.htaccess
+RUN sed -i 's/RewriteRule (\.\*) https.*/#/' /var/www/html/.htaccess 
 
 # this enabled the easy use of containers, ultimatly
 RUN sed -i "s/define('ENABLE_MAILER.*/define('ENABLE_MAILER', TRUE);/" /var/www/html/paths.php
@@ -64,4 +64,3 @@ RUN mkdir /data.skel ; mv /data/* /data.skel/
 VOLUME /data
 
 EXPOSE 80/tcp
-

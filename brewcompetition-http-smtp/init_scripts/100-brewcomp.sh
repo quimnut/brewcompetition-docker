@@ -2,14 +2,14 @@
 # various initialisations of config files
 if [ ! -e /data/database ]; then cp -pr /data.skel/database /data/ ; fi
 if [ ! -e /data/database/rando ]
-then
+then 
   head -n45 /dev/urandom | tr -cd '[:alnum:]' | fold -w30 | head -n1 > /data/database/rando
 fi
 if [ ! -e /data/logs ]; then cp -pr /data.skel/logs /data/ ; fi
 if [ ! -e /data/bcoem ]; then cp -pr /data.skel/bcoem /data/ ; fi
 
 if [ ! -e /data/custom.sh ]; then cp -pr /usr/local/bin/custom.sh /data/ ; fi
-/data/custom.sh
+/data/custom.sh 
 
 # copy new site files if they arrived in an update
 if [ ! -e /data/bcoem/site/MysqliDb.php ]; then cp /data.skel/bcoem/site/MysqliDb.php /data/bcoem/site/ ; fi
@@ -43,3 +43,23 @@ sed -i "s/^\$smtp_port =.*/\$smtp_port = '${SMTP_PORT}';/" /var/www/html/site/co
 sed -i "s/webmaster@localhost/${ADMIN_EMAIL}/" /etc/apache2/sites
 
 /usr/local/bin/delayed-mysql.sh >/dev/null 2>&1 &
+
+# htaccess issues in 3.00 b2
+sed -i '/<FilesMatch.*php/{:a;N;/<\/FilesMatch>/!ba;s#<FilesMatch.*#<FilesMatch "\\.php$">\n    SetHandler application/x-httpd-php\n</FilesMatch>#}' /var/www/html/.htaccess
+
+# mysql issue in 22.04 upgrade or 3.0.0 b2
+cd /data/database/mysql && chown -R mysql.mysql .
+cd /var/log/mysql && chown -R mysql.mysql .
+cd /data
+bash -c '
+f=/etc/mysql/mysql.conf.d/mysqld.cnf
+# If the directive already exists inside [mysqld], do nothing
+if sed -n "/^\[mysqld\]/,/^\[/{/^[[:space:]]*innodb_numa_interleave[[:space:]]*=/p}" "$f" | grep -q .; then
+  exit 0
+fi
+# insert the line after the [mysqld] header, before the next section
+sed -i "/^\[mysqld\]/,/^\[/ {
+  /^\[mysqld\]/ a innodb_numa_interleave = 0
+}" "$f"
+'
+
