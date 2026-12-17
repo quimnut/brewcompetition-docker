@@ -19,14 +19,14 @@ A (sub)domain name to use (possibly free also).
 A SMTP email account for sending email (possibly free like mailgun).
 
 ## Usage
-- Ensure docker, docker-compose and git are installed.
+- Ensure docker, docker compose (v2) and git are installed.
 - Clone the configuration with git `git clone https://github.com/quimnut/brewcompetition-docker.git`
 - `mkdir -p appdata && touch appdata/acme.json && chmod 600 appdata/acme.json`
 - Edit all of the environment variables in docker-compose.yml ensuring you do not miss the the 2 traefik labels containing the DNS hostname of your web site 
 - Edit traefik.yml and update the email for your LetsEncrypt SSL cert.
 - Make sure your DNS works and your firewall is configured to allow ports 80 and 443.
-- `docker-compose build`
-- `docker-compose up -d`
+- `docker compose build`
+- `docker compose up -d`
 - The first time you run this, if you are a new install appdata/app/ will be populated where the persistent data will be stored
 - Now you can stop the container and edit custom.sh, I do this to overwrite the clubs list, as the php code is inside the container image and not persistent.
 - to load a database export with any prefix, remove the appdata/app/database directory and copy the dump to appdata/app/loadme.sql, and start the container.
